@@ -1,0 +1,373 @@
+
+import 'package:flutter/material.dart';
+
+void main() {
+  runApp(const ComputerStore());
+}
+
+// 1. ข้อมูลสินค้า
+class Product {
+  final int id;
+  final String name;
+  final String category;
+  final double price;
+  final int stock;
+
+  const Product({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.price,
+    required this.stock,
+  });
+}
+
+// 2. โปรแกรมหลัก
+class ComputerStore extends StatelessWidget {
+  const ComputerStore({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Computer Store',
+      theme: ThemeData(
+        colorSchemeSeed: Colors.blue,
+        useMaterial3: true,
+      ),
+      home: const StorePage(),
+    );
+  }
+}
+
+// 3. หน้าร้านค้า
+class StorePage extends StatefulWidget {
+  const StorePage({super.key});
+
+  @override
+  State<StorePage> createState() => _StorePageState();
+}
+
+class _StorePageState extends State<StorePage> {
+
+  // รายการสินค้าตัวอย่าง
+  final List<Product> products = [
+    const Product(
+      id: 1, name: 'CPU Intel Core i5',
+      category: 'CPU', price: 5500, stock: 10),
+    const Product(
+      id: 2, name: 'RAM 16GB DDR4',
+      category: 'RAM', price: 1500, stock: 15),
+    const Product(
+      id: 3, name: 'SSD 1TB',
+      category: 'Storage', price: 2000, stock: 8),
+    const Product(
+      id: 4, name: 'Monitor 24 นิ้ว',
+      category: 'Monitor', price: 3500, stock: 5),
+    const Product(
+      id: 5, name: 'Gaming Mouse',
+      category: 'Accessory', price: 500, stock: 20),
+    const Product(
+      id: 6, name: 'Keyboard Mechanical',
+      category: 'Accessory', price: 1200, stock: 12),
+  ];
+
+  // เก็บจำนวนสินค้าในตะกร้า
+  final Map<int, int> cart = {};
+
+  // ช่องค้นหาสินค้า
+  String searchText = '';
+
+  // คำนวณจำนวนสินค้าทั้งหมด
+  int get totalItems =>
+      cart.values.fold(0, (sum, qty) => sum + qty);
+
+  // คำนวณราคารวม
+  double get totalPrice {
+    double total = 0;
+
+    for (var product in products) {
+      total += product.price * (cart[product.id] ?? 0);
+    }
+
+    return total;
+  }
+
+  // เพิ่มสินค้า
+  void addToCart(Product product) {
+    int quantity = cart[product.id] ?? 0;
+
+    if (quantity >= product.stock) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('สินค้าในคลังไม่เพียงพอ'),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      cart[product.id] = quantity + 1;
+    });
+  }
+
+  // ลดสินค้า
+  void removeFromCart(Product product) {
+    setState(() {
+      int quantity = cart[product.id] ?? 0;
+
+      if (quantity <= 1) {
+        cart.remove(product.id);
+      } else {
+        cart[product.id] = quantity - 1;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+
+    // กรองสินค้าจากคำค้นหา
+    final filteredProducts = products.where((product) {
+      return product.name.toLowerCase()
+          .contains(searchText.toLowerCase());
+    }).toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.blue.shade800,
+        foregroundColor: Colors.white,
+        title: const Text('COMPUTER STORE'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Center(
+              child: Text('🛒 $totalItems รายการ'),
+            ),
+          ),
+        ],
+      ),
+
+      body: Column(
+        children: [
+
+          // ช่องค้นหา
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: TextField(
+              decoration: const InputDecoration(
+                hintText: 'ค้นหาอุปกรณ์คอมพิวเตอร์',
+                prefixIcon: Icon(Icons.search),
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (value) {
+                setState(() {
+                  searchText = value;
+                });
+              },
+            ),
+          ),
+
+          const Text(
+            'สินค้าแนะนำสำหรับคุณ',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          // แสดงรายการสินค้า
+          Expanded(
+            child: GridView.builder(
+              padding: const EdgeInsets.all(12),
+              gridDelegate:
+                  const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                childAspectRatio: 0.9,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+              ),
+              itemCount: filteredProducts.length,
+              itemBuilder: (context, index) {
+
+                final product = filteredProducts[index];
+
+                return Card(
+                  elevation: 3,
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Column(
+                      mainAxisAlignment:
+                          MainAxisAlignment.center,
+                      children: [
+
+                        const Icon(
+                          Icons.computer,
+                          size: 45,
+                          color: Colors.blue,
+                        ),
+
+                        const SizedBox(height: 8),
+
+                        Text(
+                          product.name,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+
+                        Text(
+                          product.category,
+                          style: const TextStyle(
+                            color: Colors.grey,
+                          ),
+                        ),
+
+                        Text(
+                          '${product.price.toStringAsFixed(0)} บาท',
+                          style: const TextStyle(
+                            color: Colors.red,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+
+                        Text('คงเหลือ ${product.stock} ชิ้น'),
+
+                        ElevatedButton(
+                          onPressed: () => addToCart(product),
+                          child: const Text('เพิ่มลงตะกร้า'),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+
+          // สรุปตะกร้าสินค้า
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            color: Colors.blue.shade50,
+            child: Column(
+              children: [
+
+                Text(
+                  'จำนวนสินค้า: $totalItems ชิ้น',
+                  style: const TextStyle(fontSize: 16),
+                ),
+
+                Text(
+                  'ยอดรวม ${totalPrice.toStringAsFixed(2)} บาท',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.blue,
+                  ),
+                ),
+
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () {
+                        showCart();
+                      },
+                      child: const Text('ดูตะกร้าสินค้า'),
+                    ),
+                    ElevatedButton(
+                      onPressed: totalItems == 0
+                          ? null
+                          : () {
+                              showCheckout();
+                            },
+                      child: const Text('สั่งซื้อสินค้า'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // แสดงรายละเอียดตะกร้า
+  void showCart() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('ตะกร้าสินค้า'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView(
+            shrinkWrap: true,
+            children: products.where((p) =>
+              (cart[p.id] ?? 0) > 0).map((p) {
+              return ListTile(
+                title: Text(p.name),
+                subtitle: Text(
+                  '${cart[p.id]} ชิ้น x ${p.price} บาท',
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.remove),
+                      onPressed: () => removeFromCart(p),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.add),
+                      onPressed: () => addToCart(p),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('ปิด'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // หน้าสรุปคำสั่งซื้อ
+  void showCheckout() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('สรุปคำสั่งซื้อ'),
+        content: Text(
+          'จำนวนสินค้า $totalItems ชิ้น\n'
+          'ยอดชำระ ${totalPrice.toStringAsFixed(2)} บาท\n\n'
+          'นี่คือระบบทดลอง ยังไม่ได้บันทึกคำสั่งซื้อจริง',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('กลับ'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('นี่เป็นเพียงการทดลองสั่งซื้อ'),
+                ),
+              );
+            },
+            child: const Text('ยืนยัน'),
+          ),
+        ],
+      ),
+    );
+  }
+}
